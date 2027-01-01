@@ -155,8 +155,26 @@ class FakeEcovacs {
     http.Response ok(Object? data) => json({'code': '0000', 'data': data});
     const account = {'uid': 'u1', 'accessToken': 'at1'};
 
+    if (request.url.path.endsWith('endpoint/control')) return json({});
     if (request.method == 'GET') {
       final path = request.url.path;
+      if (path.endsWith('start_watch/v2')) {
+        if (q['pwd'] != md5Hex('eco_1234')) {
+          return json({'ret': 'fail', 'code': 20, 'msg': 'pin'});
+        }
+        return json({
+          'ret': 'ok',
+          'region': 'eu-central-1',
+          'channel': 'canal',
+          'client_id': 'visor-1',
+          'session': 's',
+          'credentials': {
+            'AccessKeyId': 'AK',
+            'SecretAccessKey': 'SK',
+            'SessionToken': 'ST',
+          },
+        });
+      }
       if (path.endsWith('common/getConfig')) {
         return ok([
           {
@@ -209,6 +227,7 @@ class FakeEcovacs {
               'resource': 'r1',
               'company': 'eco-ng',
               'nick': 'Robot',
+              'service': {'mqs': 'control.ejemplo.net'},
             },
           ],
         });

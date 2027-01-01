@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -17,7 +18,63 @@ const _publicKeyConfig = 'PUBLIC.KEY.CONFIG';
 const _realm = 'ecouser.net';
 const _timeout = Duration(seconds: 60);
 
-enum CloudErrorKind { credentials, badCode, needsVerification, expired, other }
+/// Permiso temporal para ver la cámara de un robot.
+class WatchSession {
+  const WatchSession({
+    required this.region,
+    required this.channel,
+    required this.clientId,
+    required this.accessKey,
+    required this.secretKey,
+    required this.sessionToken,
+  });
+
+  factory WatchSession.fromJson(Map<String, dynamic> json) {
+    if (json
+        case {
+          'region': final String region,
+          'channel': final String channel,
+          'client_id': final String clientId,
+          'credentials': {
+            'AccessKeyId': final String accessKey,
+            'SecretAccessKey': final String secretKey,
+            'SessionToken': final String sessionToken,
+          },
+        }
+        when '${json['ret']}'.toLowerCase() == 'ok') {
+      return WatchSession(
+        region: region,
+        channel: channel,
+        clientId: clientId,
+        accessKey: accessKey,
+        secretKey: secretKey,
+        sessionToken: sessionToken,
+      );
+    }
+    final reason = json['message'] ?? json['msg'] ?? json['error'];
+    throw CloudException(
+      'Ecovacs no abrió la cámara: ${reason ?? 'sin motivo'} '
+      '(${json['code'] ?? json['errno'] ?? json['ret']}). Revisá el PIN.',
+      CloudErrorKind.videoPin,
+    );
+  }
+
+  final String region;
+  final String channel;
+  final String clientId;
+  final String accessKey;
+  final String secretKey;
+  final String sessionToken;
+}
+
+enum CloudErrorKind {
+  credentials,
+  badCode,
+  needsVerification,
+  expired,
+  videoPin,
+  other,
+}
 
 class CloudException implements Exception {
   CloudException(this.message, [this.kind = CloudErrorKind.other]);
@@ -52,6 +109,7 @@ class RobotInfo {
     required this.model,
     required this.resource,
     required this.name,
+    this.controlHost,
   });
 
   factory RobotInfo.fromJson(Map<String, dynamic> json) => RobotInfo(
@@ -63,12 +121,19 @@ class RobotInfo {
       json['deviceName'],
       'Robot',
     ].firstWhere((n) => n is String && n.isNotEmpty) as String,
+    controlHost: switch (json['service']) {
+      {'mqs': final String host} when host.isNotEmpty => host,
+      _ => null,
+    },
   );
 
   final String did;
   final String model;
   final String resource;
   final String name;
+
+  /// Servidor para despertar la cámara; no todos los robots lo informan.
+  final String? controlHost;
 }
 
 class EcovacsCloud {
@@ -249,6 +314,112 @@ class EcovacsCloud {
         .toList();
   }
 
+  /// Pide permiso para ver la cámara, con el PIN de video de la app oficial.
+  Future<WatchSession> startWatch(RobotInfo robot, String pin) async {
+    final creds = await credentials();
+    final ts = '${_now().millisecondsSinceEpoch}';
+    final url = _portal.replace(
+      path: '/api/appsvr/akvs/start_watch/v2',
+      queryParameters: {
+        'videoTrackId': _randomText(10),
+        'lang': 'en',
+        'plat': 'Android',
+        'av': '2.1.0',
+        'did': robot.did,
+        'mid': robot.model,
+        'res': robot.resource,
+        'pwd': md5Hex('eco_$pin'),
+        'auth': jsonEncode(_auth(creds)),
+        'channel': 'google_play',
+      },
+    );
+    final response = await _http
+        .get(
+          url,
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ${creds.token}',
+            'appid': 'ecovacs',
+            'country': country,
+            'lang': 'EN',
+            'plat': 'android',
+            'sign': watchSignature(ts),
+            'token': creds.token,
+            'ts': ts,
+            'userid': creds.userId,
+            'v': '3.14.0',
+          },
+        )
+        .timeout(_timeout);
+    return WatchSession.fromJson(_decode(response, url));
+  }
+
+  /// Despierta la cámara y la mantiene prendida.
+  Future<void> appPing(RobotInfo robot) async {
+    final host = robot.controlHost;
+    if (host == null) return;
+    final creds = await credentials();
+    final request = _randomText(16);
+    final url = (_override ?? Uri.https(host)).replace(
+      path: '/api/iot/endpoint/control',
+      queryParameters: {
+        'si': request,
+        'ct': 'm',
+        'eid': robot.did,
+        'et': robot.model,
+        'er': robot.resource,
+        'apn': 'appping',
+        'fmt': 'j',
+      },
+    );
+    final response = await _http
+        .post(
+          url,
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer ${creds.token}',
+            'Content-Type': 'application/octet-stream',
+            'User-Agent': 'okhttp/4.9.1',
+            'X-ECO-REQUEST-ID': request,
+          },
+          body: jsonEncode({
+            'body': <String, Object>{},
+            'header': {
+              'channel': 'Android',
+              'm': 'request',
+              'pri': 2,
+              'reqid': _randomText(6),
+              'ts': '${_now().millisecondsSinceEpoch}',
+              'tzc': 'UTC',
+              'tzm': 0,
+              'ver': '0.0.22',
+            },
+          }),
+        )
+        .timeout(const Duration(seconds: 20));
+    if (response.statusCode >= 400) {
+      throw CloudException('${url.host} respondió HTTP ${response.statusCode}');
+    }
+  }
+
+  static String _randomText(int length) {
+    const letters =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    final random = Random.secure();
+    return [
+      for (var i = 0; i < length; i++) letters[random.nextInt(letters.length)],
+    ].join();
+  }
+
+  Map<String, String> _auth(Credentials creds) => {
+    'with': 'users',
+    'userid': creds.userId,
+    'realm': _realm,
+    'token': creds.token,
+    'resource': deviceId,
+  };
+
   /// POST autenticado. Si el servidor rechaza el token, lo renueva una vez.
   Future<Map<String, dynamic>> post(
     String path,
@@ -259,16 +430,7 @@ class EcovacsCloud {
       final creds = await credentials(force: attempt > 0);
       final response = await _portalPost(
         path,
-        {
-          ...body,
-          'auth': {
-            'with': 'users',
-            'userid': creds.userId,
-            'realm': _realm,
-            'token': creds.token,
-            'resource': deviceId,
-          },
-        },
+        {...body, 'auth': _auth(creds)},
         query == null
             ? null
             : {

@@ -97,11 +97,16 @@ void main() {
       );
 
       for (final (section, expected) in [
+        ('Cámara', 'Manejo manual'),
         ('Estado', 'Cepillo principal'),
         ('Ajustes', 'Succión'),
         ('Consola', 'Explorar lecturas'),
       ]) {
-        await tester.tap(find.text(section).last);
+        await tester.tap(
+          section == 'Consola' && device == 'android'
+              ? find.byTooltip('Consola')
+              : find.text(section).last,
+        );
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
           find.text(expected),

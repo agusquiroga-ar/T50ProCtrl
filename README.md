@@ -27,8 +27,8 @@ flutter run -d windows
 
 ## Privacidad
 
-La contraseña va cifrada a Ecovacs y no se guarda. La sesión queda en el almacén
-seguro del sistema. El repo es público: no subir informes ni registros sin
+La contraseña va cifrada a Ecovacs y no se guarda. La sesión y el PIN de video
+quedan en el almacén seguro del sistema. El repo es público: no subir informes ni registros sin
 revisar.
 
 ## Licencia

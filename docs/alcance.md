@@ -19,10 +19,10 @@ con el robot y le funcionó. El mapa y la cámara todavía no se probaron.
 | Mapa, recorrido y limpieza por ambiente | Declarado para este modelo, sin probar con el robot | Sí |
 | Ver paredes virtuales y zonas sin trapeo | Declarado para este modelo, sin probar con el robot | Sí |
 | Editar zonas, horarios, historial | Protocolo parcialmente conocido | Falta |
-| Cámara en vivo, con PIN | Funciona en una T50 Pro Omni Gen3 (`npwtuz`) | Falta |
-| Manejo manual | Avanzar y frenar probados en esa misma Gen3 | Falta |
+| Cámara en vivo, con PIN | Funciona en una T50 Pro Omni Gen3 (`npwtuz`); acá, probada contra un robot simulado | Sí |
+| Manejo manual | Avanzar y frenar probados en esa misma Gen3 | Sí |
 | Hablar por el robot | Funciona en esa misma Gen3 | Falta |
-| Escuchar el micrófono | Un reporte positivo sin modelo ni código; otro autor no pudo | A investigar |
+| Escuchar el micrófono | Un reporte positivo sin modelo ni código; otro autor no pudo | Botón a prueba |
 | LiDAR crudo, sensores anticaída, giróscopo | Sin comando conocido en la nube; harían falta permisos root | No |
 | Logs internos del robot | Igual que arriba | No |
 
@@ -44,7 +44,9 @@ app/lib/ecovacs/  cloud          login y comandos (HTTPS)
                   push_channel   avisos en vivo (MQTT)
                   robot          estado, órdenes y registro
                   robot_map      mapa en uso, ambientes y recorrido
-app/lib/ui/       control, mapa, estado, ajustes, consola
+                  live_view      sesión de cámara (WebRTC); kinesis_signaling y aws_signer la conectan
+                  manual_drive   avanzar, girar y frenar
+app/lib/ui/       control, mapa, cámara, estado, ajustes, consola
 ```
 
 La consola también muestra los comandos que la app oficial le manda al robot, si
@@ -62,6 +64,6 @@ sin documentar.
 
 1. Hecho: base con control, estado, ajustes y consola.
 2. Hecho, falta probar con el robot: mapa, recorrido y limpieza por ambiente.
-3. Cámara en vivo y manejo manual.
+3. Hecho, falta probar con el robot: cámara en vivo y manejo manual.
 4. Audio: hablar primero, escuchar después.
 5. Horarios, zonas prohibidas e historial.

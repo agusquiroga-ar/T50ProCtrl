@@ -38,8 +38,14 @@ class SessionStore {
     await _storage.write(key: 'country', value: country);
   }
 
+  /// PIN de video, para no pedirlo cada vez. Se borra al cerrar sesión.
+  Future<String?> videoPin() => _storage.read(key: 'videoPin');
+  Future<void> saveVideoPin(String pin) =>
+      _storage.write(key: 'videoPin', value: pin);
+  Future<void> forgetVideoPin() => _storage.delete(key: 'videoPin');
+
   Future<void> clear() async {
-    for (final key in ['userId', 'accessToken', 'country']) {
+    for (final key in ['userId', 'accessToken', 'country', 'videoPin']) {
       await _storage.delete(key: key);
     }
   }

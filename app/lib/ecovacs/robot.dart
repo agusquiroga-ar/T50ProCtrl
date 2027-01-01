@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'cloud.dart';
+import 'live_view.dart';
 import 'push_channel.dart';
 import 'robot_map.dart';
 
@@ -83,6 +84,7 @@ class Robot extends ChangeNotifier {
   final List<LogEntry> log = [];
 
   late final map = RobotMap(this);
+  late final live = LiveView(_cloud, this);
 
   /// Último dato de cada tema, sin prefijo: `Battery`, `WorkState`, `Pos`...
   final Map<String, Object?> data = {};
@@ -109,6 +111,7 @@ class Robot extends ChangeNotifier {
     _push?.connected.removeListener(_onConnection);
     _push?.dispose();
     map.dispose();
+    live.dispose();
     super.dispose();
   }
 
@@ -328,7 +331,10 @@ class Robot extends ChangeNotifier {
       name.replaceFirst(RegExp('^(get|on|report)'), '').replaceFirst('_V2', '');
 
   /// Anota algo de la app en la consola.
-  void note(String name, String text) => _add(LogKind.error, name, text);
+  void note(String name, String text, {bool error = true}) {
+    _add(error ? LogKind.error : LogKind.info, name, text);
+    _changed();
+  }
 
   void _add(LogKind kind, String name, Object? content) {
     log.add(LogEntry(kind, name, content));

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../ecovacs/robot.dart';
+import '../session_store.dart';
+import 'camera_view.dart';
 import 'console_view.dart';
 import 'control_view.dart';
 import 'map_view.dart';
@@ -8,8 +10,14 @@ import 'settings_view.dart';
 import 'status_view.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.robot, required this.onLogout});
+  const HomePage({
+    super.key,
+    required this.robot,
+    required this.onLogout,
+    this.store = const SessionStore(),
+  });
   final Robot robot;
+  final SessionStore store;
   final VoidCallback onLogout;
 
   @override
@@ -22,10 +30,13 @@ class _HomePageState extends State<HomePage> {
   static const _sections = [
     (Icons.play_circle_outline, 'Control'),
     (Icons.map_outlined, 'Mapa'),
+    (Icons.videocam_outlined, 'Cámara'),
     (Icons.sensors, 'Estado'),
     (Icons.tune, 'Ajustes'),
     (Icons.terminal, 'Consola'),
   ];
+
+  static const _console = 5;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -36,14 +47,24 @@ class _HomePageState extends State<HomePage> {
       final view = switch (_index) {
         0 => ControlView(robot: robot),
         1 => MapView(robot: robot),
-        2 => StatusView(robot: robot),
-        3 => SettingsView(robot: robot),
+        2 => CameraView(robot: robot, store: widget.store),
+        3 => StatusView(robot: robot),
+        4 => SettingsView(robot: robot),
         _ => ConsoleView(robot: robot),
       };
       return Scaffold(
         appBar: AppBar(
           title: Text(robot.info.name),
           actions: [
+            // En pantallas angostas no entran seis secciones abajo.
+            if (!wide)
+              IconButton(
+                tooltip: _index == _console ? 'Cerrar consola' : 'Consola',
+                isSelected: _index == _console,
+                onPressed: () =>
+                    setState(() => _index = _index == _console ? 0 : _console),
+                icon: const Icon(Icons.terminal),
+              ),
             IconButton(
               tooltip: 'Leer todo de nuevo',
               onPressed: robot.refreshAll,
@@ -87,10 +108,12 @@ class _HomePageState extends State<HomePage> {
         bottomNavigationBar: wide
             ? null
             : NavigationBar(
-                selectedIndex: _index,
+                // Con la consola abierta no se marca ninguna sección.
+                selectedIndex: _index == _console ? 0 : _index,
+                indicatorColor: _index == _console ? Colors.transparent : null,
                 onDestinationSelected: (i) => setState(() => _index = i),
                 destinations: [
-                  for (final (icon, label) in _sections)
+                  for (final (icon, label) in _sections.take(_console))
                     NavigationDestination(icon: Icon(icon), label: label),
                 ],
               ),

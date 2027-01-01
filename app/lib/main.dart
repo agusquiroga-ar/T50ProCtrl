@@ -138,7 +138,9 @@ class _SessionGateState extends State<SessionGate> {
   @override
   Widget build(BuildContext context) {
     final robot = _robot;
-    if (robot != null) return HomePage(robot: robot, onLogout: _logout);
+    if (robot != null) {
+      return HomePage(robot: robot, store: widget.store, onLogout: _logout);
+    }
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

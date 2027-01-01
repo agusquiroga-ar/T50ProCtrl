@@ -2,11 +2,17 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart' show md5;
+import 'package:crypto/crypto.dart' show md5, sha1;
 import 'package:pointycastle/export.dart';
 import 'package:pointycastle/asn1.dart';
 
 String md5Hex(String text) => md5.convert(utf8.encode(text)).toString();
+
+/// Firma del pedido de video. El prefijo es una constante de la app oficial,
+/// publicada en home-assistant-ecovacs-live (MIT); no identifica a la cuenta.
+String watchSignature(String timestamp) => sha1
+    .convert(utf8.encode('ecovacs2ea31cf06e6711eaa0aff7b9558a534e$timestamp'))
+    .toString();
 
 /// Firma que Ecovacs exige en los pedidos de login.
 Map<String, String> signParams(

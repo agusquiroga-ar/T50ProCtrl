@@ -76,9 +76,9 @@ void main() {
       cloud.startWatch(robot, '9999'),
       throwsA(
         isA<CloudException>().having(
-          (e) => e.message,
-          'texto',
-          contains('PIN'),
+          (e) => e.kind,
+          'motivo',
+          CloudErrorKind.videoPin,
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:t50proctrl/ecovacs/cloud.dart';
 import 'package:t50proctrl/ui/home_page.dart';
 import 'package:t50proctrl/ui/login_page.dart';
+import 'package:t50proctrl/ui/map_view.dart';
 
 import 'fake_ecovacs.dart';
 import 'robot_test.dart' show robotFor;
@@ -57,7 +58,7 @@ void main() {
         ..physicalSize = size * 2
         ..devicePixelRatio = 2;
       addTearDown(tester.view.reset);
-      final fake = FakeEcovacs();
+      final fake = FakeEcovacs()..useMap();
       // Dos errores juntos: el caso de texto más largo.
       fake.robot['getError'] = {
         'code': [104, 323],
@@ -71,6 +72,29 @@ void main() {
       expect(find.text('Cargando en la base'), findsOneWidget);
       expect(find.text('Batería 82%'), findsOneWidget);
       await _shot(tester, '$device-control');
+
+      await tester.tap(find.text('Mapa').last);
+      await tester.pumpAndSettle();
+      await tester.runAsync(robot.map.load);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Cocina'));
+      // El living, tocando el dibujo.
+      final area = tester.getRect(find.byType(MapCanvas));
+      final living = MapFrame.fit(
+        [for (final p in robot.map.shape!.outlines.single) (x: p.x, y: p.y)],
+        0,
+        area.size,
+      )((x: 2500, y: 1000));
+      await tester.tapAt(area.topLeft + living);
+      await tester.pumpAndSettle();
+      expect(find.text('Limpiar 2 ambientes'), findsOneWidget);
+      await _shot(tester, '$device-mapa');
+      await tester.tap(find.text('Limpiar 2 ambientes'));
+      await tester.pumpAndSettle();
+      expect(
+        fake.commands.lastWhere((c) => c.name == 'clean_V2').args,
+        containsPair('content', {'type': 'spotArea', 'value': '2,1'}),
+      );
 
       for (final (section, expected) in [
         ('Estado', 'Cepillo principal'),

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'cloud.dart';
 import 'push_channel.dart';
+import 'robot_map.dart';
 
 enum LogKind { sent, reply, push, otherApp, info, error }
 
@@ -17,8 +18,16 @@ class LogEntry {
 }
 
 class CommandResult {
-  const CommandResult({required this.ok, this.data, this.message = ''});
+  const CommandResult({
+    required this.ok,
+    this.data,
+    this.message = '',
+    this.code,
+  });
   final bool ok;
+
+  /// Código con el que contestó el robot; nulo si no llegó a contestar.
+  final int? code;
   final Object? data;
   final String message;
 }
@@ -73,6 +82,8 @@ class Robot extends ChangeNotifier {
   static const maxLog = 1000;
   final List<LogEntry> log = [];
 
+  late final map = RobotMap(this);
+
   /// Último dato de cada tema, sin prefijo: `Battery`, `WorkState`, `Pos`...
   final Map<String, Object?> data = {};
   final Map<String, DateTime> updatedAt = {};
@@ -97,6 +108,7 @@ class Robot extends ChangeNotifier {
     _messages?.cancel();
     _push?.connected.removeListener(_onConnection);
     _push?.dispose();
+    map.dispose();
     super.dispose();
   }
 
@@ -157,6 +169,21 @@ class Robot extends ChangeNotifier {
     'content': {'type': ''},
   });
 
+  /// Limpia ambientes del mapa, en el orden dado.
+  Future<CommandResult> cleanRooms(List<int> ids) async {
+    Future<CommandResult> start(String type, String value) => _act('clean_V2', {
+      'act': 'start',
+      'content': {'type': type, 'value': value},
+    });
+    final result = await start('spotArea', ids.join(','));
+    // Otra T50 Pro Omni rechaza `spotArea` con 20011 y usa `freeClean`. Solo
+    // se reintenta si el robot dijo que no: sin respuesta pudo haber arrancado.
+    if (const {20003, 20011, 20012}.contains(result.code)) {
+      return start('freeClean', ids.map((id) => '1,$id').join(';'));
+    }
+    return result;
+  }
+
   Future<CommandResult> dock() => _act('charge', {'act': 'go'});
   Future<CommandResult> locate() => send('playSound', {'count': 1, 'sid': 30});
   Future<CommandResult> station(StationAction action) =>
@@ -202,7 +229,9 @@ class Robot extends ChangeNotifier {
           ? result.data
           : {'mensaje': result.message, 'data': result.data},
     );
-    if (result.ok && name.startsWith('get')) _store(name, result.data);
+    if (result.ok && name.startsWith('get')) {
+      _store(name, result.data, pushed: false);
+    }
     _changed();
     return result;
   }
@@ -234,6 +263,7 @@ class Robot extends ChangeNotifier {
     final ok = code == 0 || code == 30007;
     return CommandResult(
       ok: ok,
+      code: code,
       data: body['data'],
       message: ok
           ? ''
@@ -267,12 +297,14 @@ class Robot extends ChangeNotifier {
     );
     if (message.fromRobot) {
       online = true;
-      if (body is Map) _store(message.name, body['data']);
+      if (body is Map) {
+        _store(message.name, body['data'], pushed: true);
+      }
     }
     _changed();
   }
 
-  void _store(String name, Object? value) {
+  void _store(String name, Object? value, {required bool pushed}) {
     if (value == null) return;
     final key = topicOf(name);
     final previous = data[key];
@@ -289,10 +321,14 @@ class Robot extends ChangeNotifier {
       _ => value,
     };
     updatedAt[key] = DateTime.now();
+    map.handle(key, value, pushed: pushed);
   }
 
   static String topicOf(String name) =>
       name.replaceFirst(RegExp('^(get|on|report)'), '').replaceFirst('_V2', '');
+
+  /// Anota algo de la app en la consola.
+  void note(String name, String text) => _add(LogKind.error, name, text);
 
   void _add(LogKind kind, String name, Object? content) {
     log.add(LogEntry(kind, name, content));

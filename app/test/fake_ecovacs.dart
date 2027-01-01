@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -73,6 +74,53 @@ class FakeEcovacs {
     'getChildLock': {'on': 0},
     'getVolume': {'volume': 4, 'total': 10},
   };
+
+  /// Mapa inventado; `tipo` de ambiente que acepta la limpieza.
+  Map<String, dynamic>? home;
+  String acceptedCleanType = 'spotArea';
+
+  void useMap() => home = jsonDecode(
+    File('test/fixtures/mapa_inventado.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
+
+  Object? _mapReply(String name, Object? args) {
+    final h = home!;
+    final a = args is Map ? args : const {};
+    return switch (name) {
+      'getCachedMapInfo' => {
+        'info': [
+          {'mid': '77', 'using': 1, 'built': 1, 'name': 'Casa', 'angle': 0},
+        ],
+      },
+      'getMapInfo_V2' when h['info'] != null => {
+        'mid': '77',
+        'outlineVer': '1',
+        'info': h['info'],
+      },
+      'getMapSet_V2' => {
+        'mid': '77',
+        'msid': '3',
+        'type': a['type'],
+        'subsets': switch (a['type']) {
+          'ar' => h['rooms'],
+          'vw' => h['walls'],
+          _ => h['noMop'],
+        },
+      },
+      'getMapTrace' => {
+        'totalCount': 201,
+        'traceStart': a['traceStart'],
+        'traceValue': (h['trace'] as List)[a['traceStart'] == 0 ? 0 : 1],
+      },
+      'getMajorMap' => {'mid': '77', 'value': h['major']},
+      'getMinorMap' => {
+        'mid': '77',
+        'pieceIndex': a['pieceIndex'],
+        'pieceValue': h['piece'],
+      },
+      _ => null,
+    };
+  }
 
   late final http.Client client = MockClient(_handle);
 
@@ -176,6 +224,26 @@ class FakeEcovacs {
     if (name.startsWith('set') && args is Map) {
       final getter = name.replaceFirst('set', 'get');
       robot[getter] = {...?robot[getter] as Map?, ...args};
+    }
+    final content = args is Map ? args['content'] : null;
+    final type = content is Map ? content['type'] : null;
+    if ((type == 'spotArea' || type == 'freeClean') &&
+        type != acceptedCleanType) {
+      return json({
+        'ret': 'ok',
+        'resp': {
+          'body': {'code': 20011, 'msg': 'fail'},
+        },
+      });
+    }
+    final mapReply = home == null ? null : _mapReply(name, args);
+    if (mapReply != null) {
+      return json({
+        'ret': 'ok',
+        'resp': {
+          'body': {'code': 0, 'msg': 'ok', 'data': mapReply},
+        },
+      });
     }
     final known = !name.startsWith('get') || robot.containsKey(name);
     return json({

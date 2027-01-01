@@ -4,8 +4,8 @@ Robot: T50 Pro Omni negra, modelo `elrxgb`. Actualizado el 1/1/2027.
 
 Con el robot real (firmware 1.123.127) ya contestaron, desde el script de
 diagnóstico: login nuevo, batería, carga, errores, actividad, Wi-Fi, desgaste,
-firmware y uso total. El historial volvió vacío. La app, las órdenes, el mapa y
-la cámara todavía no se probaron con el robot.
+firmware y uso total. El historial volvió vacío. Agustín usó la primera versión de la app
+con el robot y le funcionó. El mapa y la cámara todavía no se probaron.
 
 ## Qué se puede y qué no
 
@@ -16,8 +16,9 @@ la cámara todavía no se probaron con el robot.
 | Batería, errores, Wi-Fi, posición, desgaste, uso | Declarado para este modelo | Sí |
 | Vaciar polvo | Declarado para este modelo | Sí |
 | Lavar y secar mopas | Funciona en otras T50, sin confirmar en esta | Sí, a confirmar |
-| Mapa, recorrido y limpieza por ambiente | Declarado para este modelo | Falta |
-| Zonas prohibidas, horarios, historial | Protocolo parcialmente conocido | Falta |
+| Mapa, recorrido y limpieza por ambiente | Declarado para este modelo, sin probar con el robot | Sí |
+| Ver paredes virtuales y zonas sin trapeo | Declarado para este modelo, sin probar con el robot | Sí |
+| Editar zonas, horarios, historial | Protocolo parcialmente conocido | Falta |
 | Cámara en vivo, con PIN | Funciona en una T50 Pro Omni Gen3 (`npwtuz`) | Falta |
 | Manejo manual | Avanzar y frenar probados en esa misma Gen3 | Falta |
 | Hablar por el robot | Funciona en esa misma Gen3 | Falta |
@@ -42,7 +43,8 @@ Ecovacs, igual que la oficial. No necesita una PC prendida ni un servidor propio
 app/lib/ecovacs/  cloud          login y comandos (HTTPS)
                   push_channel   avisos en vivo (MQTT)
                   robot          estado, órdenes y registro
-app/lib/ui/       control, estado, ajustes, consola
+                  robot_map      mapa en uso, ambientes y recorrido
+app/lib/ui/       control, mapa, estado, ajustes, consola
 ```
 
 La consola también muestra los comandos que la app oficial le manda al robot, si
@@ -58,8 +60,8 @@ sin documentar.
 
 ## Plan
 
-1. Probar esta base con el robot real y corregir lo que no conteste.
-2. Mapa, recorrido y limpieza por ambiente.
+1. Hecho: base con control, estado, ajustes y consola.
+2. Hecho, falta probar con el robot: mapa, recorrido y limpieza por ambiente.
 3. Cámara en vivo y manejo manual.
 4. Audio: hablar primero, escuchar después.
 5. Horarios, zonas prohibidas e historial.

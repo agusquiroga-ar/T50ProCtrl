@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ecovacs/robot.dart';
 import 'console_view.dart';
 import 'control_view.dart';
+import 'map_view.dart';
 import 'settings_view.dart';
 import 'status_view.dart';
 
@@ -20,6 +21,7 @@ class _HomePageState extends State<HomePage> {
 
   static const _sections = [
     (Icons.play_circle_outline, 'Control'),
+    (Icons.map_outlined, 'Mapa'),
     (Icons.sensors, 'Estado'),
     (Icons.tune, 'Ajustes'),
     (Icons.terminal, 'Consola'),
@@ -33,8 +35,9 @@ class _HomePageState extends State<HomePage> {
       final wide = MediaQuery.sizeOf(context).width >= 700;
       final view = switch (_index) {
         0 => ControlView(robot: robot),
-        1 => StatusView(robot: robot),
-        2 => SettingsView(robot: robot),
+        1 => MapView(robot: robot),
+        2 => StatusView(robot: robot),
+        3 => SettingsView(robot: robot),
         _ => ConsoleView(robot: robot),
       };
       return Scaffold(

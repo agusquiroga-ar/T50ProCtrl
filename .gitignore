@@ -1,0 +1,6 @@
+# Informes y credenciales: nunca al repo (es publico)
+diagnostico_*.txt
+diagnostico_*.json
+.env
+*.jks
+key.properties

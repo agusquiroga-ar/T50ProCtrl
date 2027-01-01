@@ -58,6 +58,10 @@ void main() {
         ..devicePixelRatio = 2;
       addTearDown(tester.view.reset);
       final fake = FakeEcovacs();
+      // Dos errores juntos: el caso de texto más largo.
+      fake.robot['getError'] = {
+        'code': [104, 323],
+      };
       final robot = robotFor(fake);
       addTearDown(robot.dispose);
       await tester.runAsync(robot.refreshAll);

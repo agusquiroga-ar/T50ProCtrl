@@ -1,7 +1,11 @@
 # Alcance y arquitectura
 
-Robot: T50 Pro Omni negra, modelo `elrxgb`. Actualizado el 1/1/2027. Nada de
-esto se probó todavía contra el robot real.
+Robot: T50 Pro Omni negra, modelo `elrxgb`. Actualizado el 1/1/2027.
+
+Con el robot real (firmware 1.123.127) ya contestaron, desde el script de
+diagnóstico: login nuevo, batería, carga, errores, actividad, Wi-Fi, desgaste,
+firmware y uso total. El historial volvió vacío. La app, las órdenes, el mapa y
+la cámara todavía no se probaron con el robot.
 
 ## Qué se puede y qué no
 

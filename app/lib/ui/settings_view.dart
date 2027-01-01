@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ecovacs/robot.dart';
 import 'home_page.dart';
+import 'labeled_row.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key, required this.robot});
@@ -69,9 +70,10 @@ class _SettingTileState extends State<_SettingTile> {
         );
       case SettingKind.choice:
         final current = s.options.keys.where((k) => '$k' == '$raw').firstOrNull;
-        return ListTile(
-          title: Text(s.label),
-          trailing: DropdownButton<Object>(
+        return LabeledRow(
+          label: s.label,
+          value: DropdownButton<Object>(
+            isExpanded: true,
             value: current,
             hint: Text('$raw'),
             onChanged: _busy ? null : (v) => _change(v!),

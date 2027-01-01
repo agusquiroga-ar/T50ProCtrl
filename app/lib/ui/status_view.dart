@@ -4,6 +4,7 @@ import '../ecovacs/error_codes.dart';
 import '../ecovacs/robot.dart';
 import 'control_view.dart';
 import 'home_page.dart';
+import 'labeled_row.dart';
 
 class StatusView extends StatelessWidget {
   const StatusView({super.key, required this.robot});
@@ -23,11 +24,14 @@ class StatusView extends StatelessWidget {
 
     Widget row(String label, String? value, {String? topic}) {
       final at = topic == null ? null : robot.updatedAt[topic];
-      return ListTile(
-        dense: true,
-        title: Text(label),
-        subtitle: at == null ? null : Text('Leído ${clock(at)}'),
-        trailing: Text(value ?? 'Sin datos', style: theme.textTheme.bodyLarge),
+      return LabeledRow(
+        label: label,
+        detail: at == null ? null : 'Leído ${clock(at)}',
+        value: Text(
+          value ?? 'Sin datos',
+          textAlign: TextAlign.end,
+          style: theme.textTheme.bodyLarge,
+        ),
       );
     }
 

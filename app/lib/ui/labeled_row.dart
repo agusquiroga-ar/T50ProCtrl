@@ -30,7 +30,9 @@ class LabeledRow extends StatelessWidget {
             ],
           ),
         ),
-        Flexible(child: value),
+        Expanded(
+          child: Align(alignment: Alignment.centerRight, child: value),
+        ),
       ],
     ),
   );

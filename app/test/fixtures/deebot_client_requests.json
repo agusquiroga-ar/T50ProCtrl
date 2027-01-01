@@ -1,0 +1,158 @@
+[
+ {
+  "body": null,
+  "method": "GET",
+  "path": "/v1/private/ar/EN/dev1/global_e/1.6.3/google_play/1/user/login",
+  "query": {
+   "account": "a@b.c",
+   "authAppkey": "1520391301804",
+   "authSign": "316f6d66dd056847925f839ac29d53cd",
+   "authTimeZone": "GMT-8",
+   "authTimespan": "1767225600000",
+   "password": "fbc71ce36cc20790f2eeed2197898e71",
+   "requestId": "a143393d2ba37ed18b31cad0a454e933"
+  }
+ },
+ {
+  "body": null,
+  "method": "GET",
+  "path": "/v1/global/auth/getAuthCode",
+  "query": {
+   "accessToken": "at1",
+   "authAppkey": "1520391491841",
+   "authSign": "f685735af59962687d202065cc690abc",
+   "authTimespan": "1767225600000",
+   "bizType": "ECOVACS_IOT",
+   "deviceId": "dev1",
+   "uid": "u1"
+  }
+ },
+ {
+  "body": {
+   "country": "AR",
+   "edition": "ECOGLOBLE",
+   "last": "",
+   "org": "ECOWW",
+   "realm": "ecouser.net",
+   "resource": "dev1",
+   "todo": "loginByItToken",
+   "token": "ac1",
+   "userId": "u1"
+  },
+  "method": "POST",
+  "path": "/api/users/user.do",
+  "query": {}
+ },
+ {
+  "body": {
+   "auth": {
+    "realm": "ecouser.net",
+    "resource": "dev1",
+    "token": "tk1",
+    "userid": "short1",
+    "with": "users"
+   },
+   "todo": "GetDeviceList",
+   "userid": "short1"
+  },
+  "method": "POST",
+  "path": "/api/users/user.do",
+  "query": {}
+ },
+ {
+  "body": {
+   "auth": {
+    "realm": "ecouser.net",
+    "resource": "dev1",
+    "token": "tk1",
+    "userid": "short1",
+    "with": "users"
+   },
+   "todo": "GetGlobalDeviceList",
+   "userid": "short1"
+  },
+  "method": "POST",
+  "path": "/api/appsvr/app.do",
+  "query": {}
+ },
+ {
+  "body": {
+   "auth": {
+    "realm": "ecouser.net",
+    "resource": "dev1",
+    "token": "tk1",
+    "userid": "short1",
+    "with": "users"
+   },
+   "cmdName": "getBattery",
+   "payload": {
+    "header": {
+     "pri": "1",
+     "ts": 1767225600.0,
+     "tzm": 480,
+     "ver": "0.0.50"
+    }
+   },
+   "payloadType": "j",
+   "td": "q",
+   "toId": "d1",
+   "toRes": "r1",
+   "toType": "elrxgb"
+  },
+  "method": "POST",
+  "path": "/api/iot/devmanager.do",
+  "query": {
+   "av": "1.3.1",
+   "cv": "1.67.3",
+   "did": "d1",
+   "mid": "elrxgb",
+   "t": "a",
+   "td": "q",
+   "u": "short1"
+  }
+ },
+ {
+  "body": {
+   "auth": {
+    "realm": "ecouser.net",
+    "resource": "dev1",
+    "token": "tk1",
+    "userid": "short1",
+    "with": "users"
+   },
+   "cmdName": "clean_V2",
+   "payload": {
+    "body": {
+     "data": {
+      "act": "start",
+      "content": {
+       "type": "auto"
+      }
+     }
+    },
+    "header": {
+     "pri": "1",
+     "ts": 1767225600.0,
+     "tzm": 480,
+     "ver": "0.0.50"
+    }
+   },
+   "payloadType": "j",
+   "td": "q",
+   "toId": "d1",
+   "toRes": "r1",
+   "toType": "elrxgb"
+  },
+  "method": "POST",
+  "path": "/api/iot/devmanager.do",
+  "query": {
+   "av": "1.3.1",
+   "cv": "1.67.3",
+   "did": "d1",
+   "mid": "elrxgb",
+   "t": "a",
+   "td": "q",
+   "u": "short1"
+  }
+ }
+]

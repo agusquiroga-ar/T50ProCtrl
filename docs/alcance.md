@@ -1,0 +1,61 @@
+# Alcance y arquitectura
+
+Robot: T50 Pro Omni negra, modelo `elrxgb`. Actualizado el 1/1/2027. Nada de
+esto se probó todavía contra el robot real.
+
+## Qué se puede y qué no
+
+| Función | Situación | En la app |
+|---|---|---|
+| Limpiar, pausar, detener, volver, hacer sonar | Declarado para este modelo en deebot-client | Sí |
+| Modo, succión, agua, pasadas y otros ajustes | Declarado para este modelo | Sí |
+| Batería, errores, Wi-Fi, posición, desgaste, uso | Declarado para este modelo | Sí |
+| Vaciar polvo | Declarado para este modelo | Sí |
+| Lavar y secar mopas | Funciona en otras T50, sin confirmar en esta | Sí, a confirmar |
+| Mapa, recorrido y limpieza por ambiente | Declarado para este modelo | Falta |
+| Zonas prohibidas, horarios, historial | Protocolo parcialmente conocido | Falta |
+| Cámara en vivo, con PIN | Funciona en una T50 Pro Omni Gen3 (`npwtuz`) | Falta |
+| Manejo manual | Avanzar y frenar probados en esa misma Gen3 | Falta |
+| Hablar por el robot | Funciona en esa misma Gen3 | Falta |
+| Escuchar el micrófono | Un reporte positivo sin modelo ni código; otro autor no pudo | A investigar |
+| LiDAR crudo, sensores anticaída, giróscopo | Sin comando conocido en la nube; harían falta permisos root | No |
+| Logs internos del robot | Igual que arriba | No |
+
+De los sensores sin lectura directa, la app ve las fallas: llegan como códigos
+de error.
+
+## Arquitectura
+
+Una sola app Flutter para Windows y Android que habla directo con la nube de
+Ecovacs, igual que la oficial. No necesita una PC prendida ni un servidor propio.
+
+- **Por qué no usar deebot-client tal cual:** es Python 3.14 con una parte en
+  Rust y no publica versión para Android. Obligaría a dejar una PC prendida.
+- **Por qué Flutter:** comparte casi todo el código entre las dos plataformas y
+  tiene librería WebRTC, que hace falta para la cámara.
+
+```
+app/lib/ecovacs/  cloud          login y comandos (HTTPS)
+                  push_channel   avisos en vivo (MQTT)
+                  robot          estado, órdenes y registro
+app/lib/ui/       control, estado, ajustes, consola
+```
+
+La consola también muestra los comandos que la app oficial le manda al robot, si
+Ecovacs los reenvía a esta sesión. Sería la mejor forma de descubrir funciones
+sin documentar.
+
+## Riesgos
+
+- Usa interfaces privadas: Ecovacs puede cambiarlas. El login ya cambió en
+  noviembre de 2026, y la app usa el nuevo.
+- El servidor de avisos en vivo se usa sin validar su certificado, igual que
+  en deebot-client. El login y los comandos sí lo validan.
+
+## Plan
+
+1. Probar esta base con el robot real y corregir lo que no conteste.
+2. Mapa, recorrido y limpieza por ambiente.
+3. Cámara en vivo y manejo manual.
+4. Audio: hablar primero, escuchar después.
+5. Horarios, zonas prohibidas e historial.
